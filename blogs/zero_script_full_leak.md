@@ -10,14 +10,14 @@ tags: [red-team, phishing, css, detection]
 
 > TL;DR - "No JavaScript" is not the same as "no risk". A plain HTML page, with not a single line of script, can still make your browser reach out to a server I control the moment you open it or tap a link. That one request is the whole trick. Stretch it a little with CSS and the page can leak the actual contents of a form, one character at a time. This is the idea behind scriptless attacks (Heiderich et al., 2012), the EFAIL email break in 2018, and a fresh round of CSS webmail attacks in 2026. I build the simplest version in a lab, show where it bites in real world, then show how to shut it down.
 
-### Why This Matters
+## Why This Matters
 A lot of defences quietly assume the same thing. Block the JavaScript and the page is safe. NoScript, a strict script policy, an email client that strips scripts, a file preview that never runs code. All of them lean on that one idea.
  
 I ran into the gap by accident. I was building my gym workout plan as a single HTML file that had to open in the iPhone's **Quick Look** preview. Quick Look does not run JavaScript, so none of my script worked. Fine. I rebuilt the interactive bits with pure HTML and CSS and it worked instantly. However that got me thinking. If the preview happily renders my links, my images and my styles, what else will it fetch without asking me? The answer is quite a lot, and every fetch goes somewhere.
  
 Thats the point of this post. **The browser, not the script, does the talking.** Turning off JavaScript closes one door and leaves several others wide open.
 
-### Part 1 - The One Idea
+## Part 1 - The One Idea
 Here is the whole technique in one sentence. **HTML tells the browser to go and fetch things, and fetching is a request you can watch.**
 
 When a page loads, the browser does not wait for a script. It reads the markup and starts pulling in whatever the markup points at. Images, stylesheets, fonts, preloads, background images in CSS. Each one is an HTTP request to wherever the URL says. If that URL is a server I own, I see the request land. No script ran. Nothing was "executed" in the way people usually mean. The browser just did its job.
@@ -27,7 +27,7 @@ So there are two flavours straight away.
 - **One-click** - things that fire when you act, like an `<a>` link you tap.
 The cure53 project **HTTPLeaks** keeps a running catalogue of every HTML and CSS feature that can make an outbound request. It is a long list, and none of it needs JavaScript.
 
-### Part 2 - The Simplest Demo
+## Part 2 - The Simplest Demo
 Everything below runs on my own laptop, pointing at my own listener. No target but me.
 **1. Stand up something that logs requests.** The shortest version needs nothing installed. Python's built-in server prints every request, full path and query string included, straight to the terminal.
 ```bash
@@ -58,7 +58,7 @@ python3 -m http.server 8000
 The terminal shows the browser reached out twice without a line of JavaScript. What it does not show is any clever exploit. There isnt one. This is just how the web works, which is exactly why it is easy to miss.
 The "opened" hit is how email tracking pixels have worked for twenty years. The "link_tapped" hit is how any phishing link reports a click. Neither needs script, so stripping script does not stop them.
 
-### Part 3 - Smuggling Data Out With CSS
+## Part 3 - Smuggling Data Out With CSS
 A beacon only tells me that something happened. The clever step is making the page leak what it contains, still with no script. CSS is enough.
 
 CSS attribute selectors can match an element by the value of one of its attributes, and a matched rule can load a background image. Chain those two facts together. Imagine a page with a hidden token and a stylesheet I control.
@@ -77,7 +77,7 @@ Only the rule whose letter matches the start of the value fires, so only that on
 
 The one request tells me the value starts with "s". What it does not do is leak the rest, not on its own. For that you repeat the trick on the next character. PortSwigger's **Blind CSS Exfiltration** research automates the whole value using `@import` chaining and the newer `:has()` selector, pulling out entire hidden fields character by character. The principle is the same as this toy. A selector matches, a background loads, the request carries the secret. I am keeping the lab to the first character on purpose, because the point here is the mechanism and not a ready-made tool.
 
-### Part 4 - Where This Bites in the Real World
+## Part 4 - Where This Bites in the Real World
 This is not a party trick. The same idea shows up across fifteen years of real research and real attacks.
 
 | Year | What it was | The scriptless part |
@@ -91,7 +91,7 @@ The common thread is this. Each one lives in a place where scripts are supposed 
 
 Also it maps straight back to my gym-page problem. A file preview that refuses to run JavaScript will still happily fetch a remote image. A convincing HTML attachment that renders in an email preview pane can beacon out and show working links before the victim clicks anything.
 
-### Part 5 - How to Spot It
+## Part 5 - How to Spot It
 There is no single alert that says "scriptless exfiltration". You watch for the shape of it. **Content you are rendering making outbound requests you did not expect.**
 
 - **Outbound requests from a document that should be inert.** An email, a preview, a report fetching remote images, fonts or stylesheets from a domain you dont recognise.
@@ -99,7 +99,7 @@ There is no single alert that says "scriptless exfiltration". You watch for the 
 - **URLs carrying odd payloads.** Unclosed tags, long encoded blobs, values that look like leaked form data rather than a filename.
 If you run a mail gateway or a proxy, the single most useful control is also a detection point. **Log and strip remote content.** Anything that still tries to call out after stripping is worth a look.
 
-### Part 6 - How to Shut It Down
+## Part 6 - How to Shut It Down
 #### 1. Stop treating "no JavaScript" as the control
 It never was. The control is what the page is allowed to fetch, not whether it can run code.
 
@@ -123,7 +123,7 @@ File previews and reading panes are the soft targets because people trust them. 
 - **This is a named, repeating pattern.** Scriptless Attacks (2012), EFAIL (2018), CSS webmail attacks (2026), not a novelty.
 - **Control the fetch, not the script.** CSP, blocked remote content and hardened previews are what actually close it.
 
-### References
+## References
 01. cure53 - [HTTPLeaks: a catalogue of ways HTML makes requests](https://github.com/cure53/HTTPLeaks)
 02. Heiderich, Niemietz, Schuster, Holz, Schwenk - [Scriptless Attacks: Stealing the Pie Without Touching the Sill (CCS 2012)](https://www.nds.rub.de/research/publications/scriptless-attacks)
 03. PortSwigger Web Security Academy - [Dangling markup injection](https://portswigger.net/web-security/cross-site-scripting/dangling-markup)
