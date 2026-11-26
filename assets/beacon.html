@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Just an ordinary page</title>
+</head>
+<body>
+  <h1>Nothing to see here</h1>
+
+  <!-- ZERO-CLICK: the browser fetches this the instant the page renders.
+       Opening the file is enough - no click, no JavaScript. -->
+  <img src="http://127.0.0.1:8000/pixel.png?event=opened" width="1" height="1" alt="">
+
+  <!-- ONE-CLICK: this only fires when the link is tapped. -->
+  <p><a href="http://127.0.0.1:8000/go?event=link_tapped">Read more</a></p>
+</body>
+</html>
