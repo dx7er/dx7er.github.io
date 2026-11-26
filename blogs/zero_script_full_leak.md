@@ -53,8 +53,7 @@ python3 -m http.server 8000
 ```
 
 **3. Open it and watch the terminal.** The image line lands the moment the page renders. The link line lands when I tap it.
-![Figure 1](../assets/fig_1_listener_records.png)
-*Figure 1: GET /pixel.png?event=opened on open, and GET /go?event=link_tapped after the tap.*
+![Figure 1](../assets/fig_1_listener_records.png "Figure 1: GET /pixel.png?event=opened on open, and GET /go?event=link_tapped after the tap.")
 
 The terminal shows the browser reached out twice without a line of JavaScript. What it does not show is any clever exploit. There isnt one. This is just how the web works, which is exactly why it is easy to miss.
 The "opened" hit is how email tracking pixels have worked for twenty years. The "link_tapped" hit is how any phishing link reports a click. Neither needs script, so stripping script does not stop them.
@@ -74,8 +73,7 @@ CSS attribute selectors can match an element by the value of one of its attribut
 </style>
 ```
 Only the rule whose letter matches the start of the value fires, so only that one background loads. My listener receives `GET /leak?c=s` and I have learned the first character.
-![Figure 2](../assets/fig_2_css_leak.png)
-*Figure 2: A single GET /leak?c=s arrives, and nothing for the other letters.*
+![Figure 2](../assets/fig_2_css_leak.png "Figure 2: A single GET /leak?c=s arrives, and nothing for the other letters.")
 
 The one request tells me the value starts with "s". What it does not do is leak the rest, not on its own. For that you repeat the trick on the next character. PortSwigger's **Blind CSS Exfiltration** research automates the whole value using `@import` chaining and the newer `:has()` selector, pulling out entire hidden fields character by character. The principle is the same as this toy. A selector matches, a background loads, the request carries the secret. I am keeping the lab to the first character on purpose, because the point here is the mechanism and not a ready-made tool.
 
@@ -102,23 +100,23 @@ There is no single alert that says "scriptless exfiltration". You watch for the 
 If you run a mail gateway or a proxy, the single most useful control is also a detection point. **Log and strip remote content.** Anything that still tries to call out after stripping is worth a look.
 
 ### Part 6 - How to Shut It Down
-##### 1. Stop treating "no JavaScript" as the control
+#### 1. Stop treating "no JavaScript" as the control
 It never was. The control is what the page is allowed to fetch, not whether it can run code.
 
-##### 2. Content Security Policy
+#### 2. Content Security Policy
 For anything you host, CSP decides which origins the browser may load resources from. Lock down where images, styles, fonts and connections can go, and the beacon has nowhere to land.
 ```
 Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'
 ```
 For CSS injection specifically, use a **nonce** on `style-src` so attacker-supplied styles never apply in the first place. CSP does not fix everything, the PortSwigger work shows ways around weak policies, but a tight `img-src`, `style-src` and `connect-src` closes the easy paths.
 
-##### 3. Block remote content in anything that renders untrusted HTML
+#### 3. Block remote content in anything that renders untrusted HTML
 This is the EFAIL lesson, still true. In mail clients, turn off automatic loading of remote images and styles. For a gateway, strip or proxy remote content so nothing calls out on open.
 
-##### 4. Harden the previews
+#### 4. Harden the previews
 File previews and reading panes are the soft targets because people trust them. Treat an HTML attachment as untrusted content and not a harmless document. For high-risk browsing, Tor Browser's **Safest** mode plus a strict CSP go further than NoScript alone, because they cut the fetch and not just the script.
 
-##### Key Takeaways
+#### Key Takeaways
 - **The browser does the talking, not the script.** HTML and CSS make requests on their own, so "no JavaScript" blocks one path and leaves the rest open.
 - **A single request is the whole attack.** Open-tracking and click-tracking need no code, just an `<img>` and an `<a>`.
 - **CSS can leak the actual data**, one character at a time, through attribute selectors and background URLs.
